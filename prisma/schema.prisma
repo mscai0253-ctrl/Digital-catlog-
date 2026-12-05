@@ -1,0 +1,220 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id                String          @id @default(cuid())
+  email             String          @unique
+  name              String
+  passwordHash      String
+  passkeyHash       String?
+  role              String          @default("ADMIN") // ADMIN | SUPER_ADMIN
+  isActive          Boolean         @default(true)
+  failedLoginCount  Int             @default(0)
+  lockedUntil       DateTime?
+  lastLoginAt       DateTime?
+  lastLoginIp       String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  sessions          AdminSession[]
+  uploadedFiles     StoredFile[]
+  priceLists        PriceList[]
+  inquiryNotes      InquiryNote[]
+  auditLogs         AdminAuditLog[]
+
+  @@index([email])
+}
+
+model AdminAuditLog {
+  id        String     @id @default(cuid())
+  userId    String?
+  actorEmail String    @default("")
+  action    String     // LOGIN_SUCCESS | LOGIN_FAILED | LOGIN_LOCKED | LOGOUT | PASSWORD_CHANGED | PASSKEY_UPDATED | SESSION_REVOKED | ...
+  detail    String     @default("")
+  ipHash    String     @default("")
+  createdAt DateTime   @default(now())
+
+  user      AdminUser? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([action])
+}
+
+model AdminSession {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime  @default(now())
+
+  user      AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model StoredFile {
+  id           String    @id @default(cuid())
+  storageKey   String    @unique
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  purpose      String    // PRODUCT_IMAGE | BUSINESS_LOGO | BUSINESS_CARD | PRICE_LIST_PDF
+  uploadedById String?
+  createdAt    DateTime  @default(now())
+
+  uploadedBy   AdminUser? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  businessLogos BusinessProfile[] @relation("BusinessLogoFile")
+  businessCards BusinessProfile[] @relation("BusinessCardFile")
+  productImages ProductImage[]
+  priceLists    PriceList[]
+
+  @@index([purpose])
+}
+
+model BusinessProfile {
+  id                 String      @id @default("singleton")
+  businessName       String      @default("")
+  tagline            String      @default("")
+  description        String      @default("")
+  logoFileId         String?
+  businessCardFileId String?
+  email              String      @default("")
+  phone              String      @default("")
+  whatsapp           String      @default("")
+  address            String      @default("")
+  city               String      @default("")
+  state              String      @default("")
+  country            String      @default("")
+  website            String      @default("")
+  businessHours      String      @default("")
+  socialLinksJson    String      @default("{}")
+  activeCardDesign   String      @default("CLASSIC") // CLASSIC | MINIMAL | SHOWCASE | COMPACT
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  logoFile           StoredFile? @relation("BusinessLogoFile", fields: [logoFileId], references: [id], onDelete: SetNull)
+  businessCardFile   StoredFile? @relation("BusinessCardFile", fields: [businessCardFileId], references: [id], onDelete: SetNull)
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  description String    @default("")
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  products    Product[]
+
+  @@index([sortOrder])
+}
+
+model Product {
+  id                 String         @id @default(cuid())
+  name               String
+  slug               String         @unique
+  sku                String         @default("")
+  shortDescription   String         @default("")
+  description        String         @default("")
+  categoryId         String?
+  priceLabel         String         @default("")
+  specificationsJson String         @default("[]")
+  status             String         @default("DRAFT") // DRAFT | PUBLISHED
+  isFeatured         Boolean        @default(false)
+  publishedAt        DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  category           Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  images             ProductImage[]
+  inquiries          Inquiry[]
+
+  @@index([status, createdAt])
+  @@index([categoryId])
+  @@index([isFeatured])
+}
+
+model ProductImage {
+  id        String     @id @default(cuid())
+  productId String
+  fileId    String
+  altText   String     @default("")
+  sortOrder Int        @default(0)
+  isPrimary Boolean    @default(false)
+  createdAt DateTime   @default(now())
+
+  product   Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  file      StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
+}
+
+model PriceList {
+  id           String     @id @default(cuid())
+  title        String
+  versionLabel String     @default("")
+  fileId       String
+  isCurrent    Boolean    @default(true)
+  uploadedById String?
+  uploadedAt   DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  file         StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  uploadedBy   AdminUser? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([isCurrent, uploadedAt])
+}
+
+model Inquiry {
+  id                  String        @id @default(cuid())
+  productId           String?
+  productNameSnapshot String
+  visitorName         String
+  mobileNumber        String
+  place               String
+  message             String
+  status              String        @default("NEW") // NEW | IN_PROGRESS | RESOLVED
+  source              String        @default("CARD") // CARD | DETAIL_PAGE | GENERAL
+  ipHash              String        @default("")
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  product             Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  notes               InquiryNote[]
+
+  @@index([status, createdAt])
+  @@index([productId])
+  @@index([createdAt])
+}
+
+model InquiryNote {
+  id        String    @id @default(cuid())
+  inquiryId String
+  authorId  String?
+  note      String
+  createdAt DateTime  @default(now())
+
+  inquiry   Inquiry   @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  author    AdminUser? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([inquiryId, createdAt])
+}
+
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}

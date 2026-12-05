@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+.env
+.env.*
+!.env.example
+prisma/*.db
+prisma/*.db-journal
+storage/
+storage-e2e/
+*.log
+*.tsbuildinfo
+.DS_Store
+next-env.d.ts
