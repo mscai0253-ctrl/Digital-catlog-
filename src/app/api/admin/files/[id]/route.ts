@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { readStoredFileBuffer, sanitizeDownloadFilename } from "@/lib/storage";
+import { readStoredFileData, sanitizeDownloadFilename } from "@/lib/storage";
 
 export async function GET(
   request: NextRequest,
@@ -17,7 +17,7 @@ export async function GET(
   }
 
   try {
-    const buffer = await readStoredFileBuffer(file.storageKey);
+    const buffer = await readStoredFileData(file);
     const ext = file.mimeType.split("/")[1] || "bin";
     const safeName = sanitizeDownloadFilename(file.originalName, ext);
 

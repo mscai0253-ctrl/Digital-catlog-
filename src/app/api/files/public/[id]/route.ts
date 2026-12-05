@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { readStoredFileBuffer, sanitizeDownloadFilename } from "@/lib/storage";
+import { readStoredFileData, sanitizeDownloadFilename } from "@/lib/storage";
 
 export async function GET(
   _request: NextRequest,
@@ -44,7 +44,7 @@ export async function GET(
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    const buffer = await readStoredFileBuffer(file.storageKey);
+    const buffer = await readStoredFileData(file);
     const ext = file.mimeType.split("/")[1] || "bin";
     const safeName = sanitizeDownloadFilename(file.originalName, ext);
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { readStoredFileBuffer, sanitizeDownloadFilename } from "@/lib/storage";
+import { readStoredFileData, sanitizeDownloadFilename } from "@/lib/storage";
 
 export async function GET() {
   try {
@@ -19,7 +19,7 @@ export async function GET() {
       );
     }
 
-    const buffer = await readStoredFileBuffer(current.file.storageKey);
+    const buffer = await readStoredFileData(current.file);
     const filename = sanitizeDownloadFilename(current.file.originalName, "pdf");
 
     return new NextResponse(new Uint8Array(buffer), {

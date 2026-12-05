@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/prepare-prisma.mjs && prisma generate && next build",
+    "vercel-build": "node scripts/prepare-prisma.mjs && prisma generate && prisma db push && next build",
+    "postinstall": "node scripts/prepare-prisma.mjs && prisma generate",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

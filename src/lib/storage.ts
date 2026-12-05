@@ -134,20 +134,19 @@ export async function saveUploadedFile(params: {
   }
 
   const folder = getPurposeFolder(purpose);
-  const storageRoot = getUploadStorageDir();
-  const targetDir = path.join(storageRoot, folder);
-  await fs.mkdir(targetDir, { recursive: true });
-
   const uuid = crypto.randomUUID();
   const storageKey = `${folder}/${uuid}.${detected.extension}`;
-  const fullPath = path.resolve(storageRoot, storageKey);
 
-  // Guard against any path escape
-  if (!fullPath.startsWith(storageRoot + path.sep)) {
-    throw new Error("Invalid storage path.");
+  if (!process.env.VERCEL) {
+    const storageRoot = getUploadStorageDir();
+    const targetDir = path.join(storageRoot, folder);
+    await fs.mkdir(targetDir, { recursive: true }).catch(() => {});
+    const fullPath = path.resolve(storageRoot, storageKey);
+    if (!fullPath.startsWith(storageRoot + path.sep)) {
+      throw new Error("Invalid storage path.");
+    }
+    await fs.writeFile(fullPath, buffer).catch(() => {});
   }
-
-  await fs.writeFile(fullPath, buffer);
 
   const safeOriginalName = sanitizeDownloadFilename(file.name, detected.extension);
 
@@ -158,6 +157,7 @@ export async function saveUploadedFile(params: {
       mimeType: detected.mimeType,
       sizeBytes: buffer.length,
       purpose,
+      content: buffer,
       uploadedById,
     },
   });
@@ -177,6 +177,16 @@ export async function readStoredFileBuffer(storageKey: string): Promise<Buffer> 
     throw new Error("Invalid storage path.");
   }
   return fs.readFile(fullPath);
+}
+
+export async function readStoredFileData(file: {
+  storageKey: string;
+  content?: Uint8Array | Buffer | null;
+}): Promise<Buffer> {
+  if (file.content && file.content.length > 0) {
+    return Buffer.from(file.content);
+  }
+  return readStoredFileBuffer(file.storageKey);
 }
 
 export async function deleteStoredFileIfUnused(fileId: string): Promise<void> {

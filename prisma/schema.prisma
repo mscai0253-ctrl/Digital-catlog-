@@ -68,6 +68,7 @@ model StoredFile {
   mimeType     String
   sizeBytes    Int
   purpose      String    // PRODUCT_IMAGE | BUSINESS_LOGO | BUSINESS_CARD | PRICE_LIST_PDF
+  content      Bytes?
   uploadedById String?
   createdAt    DateTime  @default(now())
 

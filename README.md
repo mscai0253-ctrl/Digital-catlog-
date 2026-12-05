@@ -84,6 +84,18 @@ npm run build
 npm run start
 ```
 
+## Deploying to Vercel
+
+Vercel serverless functions run on a read-only filesystem, so local SQLite (`file:./dev.db`) cannot be used on Vercel. The app automatically configures Prisma for **PostgreSQL** and stores uploaded images/PDFs in PostgreSQL (`StoredFile.content`) when deployed to Vercel.
+
+1. Connect a free PostgreSQL database to your Vercel project (e.g., **Neon**, **Supabase**, or **Vercel Storage -> Postgres**).
+2. In **Vercel -> Project Settings -> Environment Variables**, add:
+   - `DATABASE_URL` = your PostgreSQL connection string (`postgresql://...`)
+   - `SESSION_SECRET` = a random 32+ character hex string
+   - `ADMIN_SETUP_TOKEN` = a random 16+ character setup/recovery key for first-time admin creation at `/admin/login`
+3. Redeploy on Vercel. The `vercel-build` script automatically runs `prisma generate`, `prisma db push`, and `next build`.
+4. Visit `https://your-site.vercel.app/admin/login` and complete **First-Time Admin Setup** using your `ADMIN_SETUP_TOKEN`.
+
 ## Verification Commands
 
 ```bash
